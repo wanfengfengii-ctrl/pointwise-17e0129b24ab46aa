@@ -1,0 +1,24 @@
+{
+  "chapters": [
+    {"id": "bridge", "entry": "BridgeEntry", "bindings": {"card": "X", "local": "Bridge"}},
+    {"id": "wharf", "entry": "WharfEntry", "bindings": {"card": "X", "local": "Wharf"}}
+  ],
+  "cards": [
+    {"id": "BridgeEntry", "edition": "EA", "line": 2, "references": [
+      {"id": "p", "label": "原话说明", "target": "card", "overrides": {}}
+    ]},
+    {"id": "WharfEntry", "edition": "EB", "line": 2, "references": [
+      {"id": "p", "label": "沿栈桥跟读", "target": "card", "overrides": {}},
+      {"id": "q", "label": "从灯下跟读", "target": "card", "overrides": {}}
+    ]},
+    {"id": "X", "edition": "EA", "line": 3, "references": [
+      {"id": "cite", "label": "当地原话", "target": "local", "overrides": {}}
+    ]},
+    {"id": "Bridge", "edition": "EA", "line": 1, "references": []},
+    {"id": "Wharf", "edition": "EB", "line": 1, "references": []},
+    {"id": "Y", "edition": "EA", "line": 3, "references": [
+      {"id": "back", "label": "再读解释卡", "target": "card",
+       "overrides": {"card": "Bridge", "local": "Bridge"}}
+    ]}
+  ]
+}
