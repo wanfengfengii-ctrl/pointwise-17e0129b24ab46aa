@@ -23,6 +23,9 @@ class Page(HTMLParser):
         self.fragments = []
         self.state = None
         self.pending = 0
+        self.card = None
+        self.anchors = {}
+        self.raw = body
         self._form = None
         self.feed(body)
         self.close()
@@ -38,12 +41,16 @@ class Page(HTMLParser):
                 self._form.fields.append((attrs['name'], attrs.get('value', '')))
         if tag == 'a' and 'href' in attrs:
             self.links.append(attrs['href'])
+            if attrs.get('id'):
+                self.anchors[attrs['id']] = attrs['href']
         if tag == 'li' and 'data-kind' in attrs:
             self.fragments.append((attrs['data-kind'], attrs['data-subject'], attrs['data-target'], attrs.get('data-line')))
         if 'data-state' in attrs:
             self.state = attrs['data-state']
         if 'data-pending' in attrs:
             self.pending = int(attrs['data-pending'])
+        if 'data-card' in attrs:
+            self.card = attrs['data-card']
 
     def handle_endtag(self, tag):
         if tag == 'form':

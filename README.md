@@ -22,6 +22,8 @@ python3 -B check_project.py
 
 在馆员台用 A 查正式校记，选择校记并填写定稿号，然后按原号核回。demo 在临时库演示样例编排、两次发页和定稿快照。`check_project.py` 由运行平台提供，运行完整原回归。在独立导出的源码中也可直接执行 `python3 -B -m unittest discover -s tests -t .`。
 
+导览签发与跟读见 `GUIDE.md`。运行核验入口 `python3 -B check_runtime.py` 先执行原回归，再用临时库经真实 HTTP 签发 G1、跟读两章、核对拒签与重开后的旧链接。`python3 -B -m web.app demo` 的输出在原校读演示之外再多一个 `guide` 段落，展示两章读到的定稿出处与返回位置。
+
 ## 原录、校样和定稿的 Python 接口
 
 用 `storage.connect(path)` 打开数据库，再调用 `web.app.initialize(db, sample=False)` 创建表。`sample=True` 或 `init --db bay.sqlite --sample` 会补齐尚未登记的样例。初始化保留已有录音、编排与校读业务。若已有原录无法满足缺失样例的摘录要求，冻结该稿时报错，先前数据保留。

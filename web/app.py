@@ -10,6 +10,9 @@ from urllib.parse import urlencode, urlsplit
 
 from edition.history import get_history
 from edition.seal import init_editions, seal
+from guide.reading import guide_page, new_page
+from guide.sealing import seal_guide
+from guide.store import init_guides
 from proof.batches import init_batches, list_batch_proofs
 from proof.freeze import freeze, get_proof, init_proofs
 from proof.ranges import ExcerptRange
@@ -65,6 +68,7 @@ def initialize(db, sample=False):
         init_disclosures(db)
         init_receipts(db)
         init_editions(db)
+        init_guides(db)
     if sample:
         seed_samples(db)
 
@@ -100,6 +104,7 @@ def _desk_home():
         '<label>基准稿号 <input name="proof" required></label><button>查看正式校记</button></form>'
         '<form method="get" action="/history"><label>定稿号 <input name="number" required></label>'
         '<button>核回定稿</button></form>'
+        '<form method="get" action="/guide/new"><button>签发导览</button></form>'
     )
 
 
@@ -129,6 +134,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 return sheet(db, reader, one(fields, 'proof'))
             if path == '/reveal':
                 return render_disclosure(get_disclosure(db, reader, one(fields, 'number')))
+            if path == '/guide':
+                return guide_page(db, one(fields, 'number', ''), one(fields, 'chapter', ''), one(fields, 'via', ''))
         if method == 'POST':
             if path == '/note':
                 return note(db, reader, fields)
@@ -147,11 +154,17 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 return candidate_page(db, one(fields, 'proof'))
             if path == '/history':
                 return archive_page(db, one(fields, 'number'))
+            if path == '/guide':
+                return guide_page(db, one(fields, 'number', ''), one(fields, 'chapter', ''), one(fields, 'via', ''))
+            if path == '/guide/new':
+                return new_page()
         if method == 'POST' and path == '/seal':
             number = one(fields, 'number')
             selected = tuple(positive_integer(value) for value in fields.get('note_id', ()))
             seal(db, number, one(fields, 'proof'), selected)
             return archive_page(db, number)
+        if method == 'POST' and path == '/guide/seal':
+            return seal_guide(db, one(fields, 'number'), one(fields, 'spec'))
         raise Missing('找不到馆员页面')
 
     def _response(self, code, kind, body):
@@ -209,6 +222,7 @@ def open_workbench(database, reader='mei', port=0, sample=False):
 
 
 def _demo():
+    """Original workbench demo; guided-tour demo lives in guide.demo."""
     with TemporaryDirectory(prefix='bay-demo-') as directory:
         with closing(connect(Path(directory) / 'bay.sqlite')) as db:
             initialize(db, sample=True)
@@ -231,12 +245,15 @@ def _demo():
             identifiers = [item.identifier for item in get_submission(db, 'mei', 'A').notes]
             seal(db, 'BAY-ED1', 'A', identifiers)
             edition = get_history(db, 'BAY-ED1')
-            print(json.dumps({
+            payload = {
                 'proofs': [asdict(get_proof(db, proof)) for proof in list_batch_proofs(db, 'BAY')],
                 'first_disclosure': asdict(initial),
                 'continued_disclosure': asdict(complete),
                 'archived_edition': asdict(edition),
-            }, ensure_ascii=False, indent=2))
+            }
+    from guide.demo import demo as guide_demo
+    payload['guide'] = guide_demo()
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
 
 
 def main(argv=None):

@@ -18,3 +18,14 @@ def get_history(db, number):
         tuple(ReviewNote(**item) for item in saved['notes']),
         tuple(EditionCitation(**item) for item in saved['citations']),
     )
+
+
+def get_edition_line(db, number, line_number):
+    """Return the fixed edition line and its citation, or None for an unknown line."""
+    edition = get_history(db, number)
+    if not isinstance(line_number, int) or isinstance(line_number, bool):
+        return None
+    for line, citation in zip(edition.lines, edition.citations):
+        if line.number == line_number:
+            return line, citation
+    return None

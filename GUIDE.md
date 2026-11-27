@@ -26,14 +26,18 @@
 
 进入链接直接打开该次调用的目标页。非入口页提供返回链接，其 URL 片段对应父页上刚才点击的引用所在元素。两个引用即使打开相同的卡并具有相同绑定，也各自返回对应的点击处。可在新标签页直接打开复制的进入链接，继续跟读或返回。后续签发和服务重开后，旧链接仍按它所指的发行办理。未知发行、未知章节或无法定位的引用出现返回 404。校读、普通定稿和定稿原号查阅继续按 README 办理。
 
+实现上，进入链接把自章节入口以来点击过的引用号按顺序记在 `via` 字段（以逗号分隔），例如 `/guide?number=G1&chapter=wharf&via=p,cite`。每次打开都按发行快照从入口重放该链，重算有效绑定并找到要显示的卡，所以复制到新标签页或服务重开后仍读到同一发行、同一卡。返回链接是上一层的路径加 `#ref-<引用号>` 片段；引用元素与返回链接分别带 `id="ref-<引用号>"`，因此同一卡上的两个引用各自落回自己的点击处。`via` 中出现整页不存在的引用号、缺绑定的短名或无目标的卡时按 404 处理。
+
 ## 用样例核对
 
 从项目根目录准备一份样例库并启动馆员台。需要验证重开时，用同一路径和端口再次执行第二条命令。
 
 ```sh
 python3 -B guide_sample.py seed --db bay-guide.sqlite
-python3 -B -m web.app serve --db bay-guide.sqlite --desk --port 8081
+python3 -B guide_sample.py serve --db bay-guide.sqlite --port 8081
 ```
+
+`guide_sample.py serve` 先按 `seed` 的方式补齐 EA、EB 两件普通定稿，再以馆员身份在给定数据库上启动馆员台；省略 `--db` 时改用一份临时样例库。用同一路径和端口重新执行即可核对重开后的旧链接。
 
 1. 用 `samples/guide.json` 签 G1。从两章各自进入解释卡 X，再点「当地原话」。bridge 读到 EA 第 1 行「桥下的潮声一直传到巷口。」及 R7-v1、r7-bridge、原录第 3 行。wharf 读到 EB 第 1 行「旧码头清晨先挂一盏灯。」及 R7-v1、r7-east、原录第 1 行。分别复制 wharf 的「沿栈桥跟读」和「从灯下跟读」链接到新标签页，回返时核对两者落在父页各自的引用上。
 2. 复制原填报，将 bridge 的 `bindings.local` 改为 `Y`，另号签发。沿 p、cite、back 应先后读到 X、Y、再次进入的 X，随后再点 cite 到 Bridge。从再次进入的 X 返回 Y，再返回首次进入的 X，重新点 cite 仍到 Y。保持该章的改绑，再把 Y 的 back 的 `overrides` 改为空对象，另号提交应返回 409，页面指出 bridge 及成环引用链，该号的章节入口返回 404。恢复原填报，分别去掉 wharf 的 `local` 绑定、把它绑定到不存在的卡，两次另号提交均须报出 wharf 的失败引用链并拒签。
@@ -42,3 +46,5 @@ python3 -B -m web.app serve --db bay-guide.sqlite --desk --port 8081
 ## 运行核验和演示
 
 沿用 `.pointwise-runtime.json` 的网页运行约定。清单使用 `version: 1` 和 `kind: "web"`，`setup` 为命令数组列表，`start`、`verify`、`demo` 为命令数组。启动命令使用 `${POINTWISE_HOST}` 和 `${POINTWISE_PORT}`，在环回地址提供 `readiness_path`。新增核验走真实签发和跟读，业务断言失败时以非零码退出，并继续执行原回归。演示展示两章实际读到的定稿出处和返回位置。
+
+当前清单的 `verify` 是 `python3 -B check_runtime.py`：先跑完原 `check_project.py` 的全部回归，再用临时库启动真实馆员台，经 HTTP 签发 G1、跟读两章、提交缺绑定/无目标/成环三种被拒编排，并在重开服务与另发 G2 后复核旧链接。任一业务断言失败即以非零码退出。`demo` 仍是 `python3 -B -m web.app demo`，先给出原校读与定稿快照，再以 `guide` 键列出两章各自的入口卡、解释卡、原话卡、定稿行文字与固定出处，以及两层返回链接。
